@@ -1215,7 +1215,7 @@ function RouletteRow({
   labelCycle,
   stopOrder,
   dualPistols = false,
-  rouletteStep = 154,
+  rouletteStep = null,
   slotMatch = false,
 }) {
   const [items, setItems] = useState(() =>
@@ -1438,12 +1438,10 @@ const hasSpunRef =
   className="roulette-track"
   onTransitionEnd={handleRouletteTransitionEnd}
   style={{
-                        transform:
-              `translate3d(
-                0,
-                -${position * rouletteStep}px,
-                0
-              )`,
+            transform:
+              rouletteStep !== null && rouletteStep !== undefined
+                ? `translate3d(0, -${position * rouletteStep}px, 0)`
+                : `translate3d(0, calc(-1 * ${position} * (var(--rb-roulette-card-height) + var(--rb-roulette-gap))), 0)`,
             transition,
           }}
         >
