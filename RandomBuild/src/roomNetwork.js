@@ -24,6 +24,8 @@ const PEER_OPTIONS = {
   },
 };
 const PEER_OPEN_TIMEOUT_MS = 15000;
+const PEER_OPEN_MAX_ATTEMPTS = 3;
+const PEER_OPEN_RETRY_DELAYS_MS = [1200, 3000];
 const JOIN_TIMEOUT_MS = 15000;
 const RECONNECT_DELAY_MS = 5000;
 
@@ -267,49 +269,78 @@ export class RoomNetwork {
         return;
       }
 
-      let peer;
-      let settled = false;
+      let attempt = 0;
 
-      try {
-        peer = peerId ? new Peer(peerId, PEER_OPTIONS) : new Peer(PEER_OPTIONS);
-      } catch (error) {
-        reject(error);
-        return;
-      }
+      const openAttempt = () => {
+        attempt += 1;
+        let peer;
+        let settled = false;
+        let openTimeout = null;
 
-      const finish = (callback, value) => {
-        if (settled) return;
-        settled = true;
-        window.clearTimeout(openTimeout);
-        callback(value);
-      };
+        const finish = (callback, value) => {
+          if (settled) return;
+          settled = true;
+          if (openTimeout) window.clearTimeout(openTimeout);
+          callback(value);
+        };
 
-      const openTimeout = window.setTimeout(() => {
-        try { peer.destroy(); } catch {}
-        finish(
-          reject,
-          new Error("Не удалось подключиться к серверу сигнализации PeerJS Cloud (0.peerjs.com:443). Проверьте доступность этого адреса в вашей сети.")
-        );
-      }, PEER_OPEN_TIMEOUT_MS);
+        const failAttempt = (error) => {
+          if (settled) return;
+          settled = true;
+          if (openTimeout) window.clearTimeout(openTimeout);
+          try { peer?.destroy(); } catch {}
 
-      peer.on("open", () => finish(resolve, peer));
-      peer.on("error", (error) => {
-        if (!settled) {
-          try { peer.destroy(); } catch {}
-          finish(reject, error);
+          // PeerJS может потерять WebSocket ещё до первого события "open".
+          // В таком состоянии текущий Peer уже нельзя восстановить через
+          // reconnect(), поэтому создаём новый объект и повторяем вход.
+          const retryable =
+            error?.code === "PEER_OPEN_TIMEOUT" ||
+            ["network", "socket-error", "socket-closed"].includes(error?.type);
+
+          if (retryable && attempt < PEER_OPEN_MAX_ATTEMPTS) {
+            const delay = PEER_OPEN_RETRY_DELAYS_MS[attempt - 1] || 3000;
+            window.setTimeout(openAttempt, delay);
+            return;
+          }
+
+          reject(error);
+        };
+
+        try {
+          peer = peerId ? new Peer(peerId, PEER_OPTIONS) : new Peer(PEER_OPTIONS);
+        } catch (error) {
+          failAttempt(error);
           return;
         }
-        this.onError(error);
-        if (this.peer === peer && !this.isHost && !this.intentionalClose) {
-          this._setStatus(false);
-          this._scheduleReconnect();
-        }
-      });
-      peer.on("disconnected", () => {
-        if (this.peer === peer && !this.intentionalClose) {
-          try { peer.reconnect(); } catch (error) { this.onError(error); }
-        }
-      });
+
+        openTimeout = window.setTimeout(() => {
+          const error = new Error(
+            "Не удалось подключиться к серверу сигнализации PeerJS Cloud (0.peerjs.com:443). Проверьте доступность этого адреса в вашей сети."
+          );
+          error.code = "PEER_OPEN_TIMEOUT";
+          failAttempt(error);
+        }, PEER_OPEN_TIMEOUT_MS);
+
+        peer.on("open", () => finish(resolve, peer));
+        peer.on("error", (error) => {
+          if (!settled) {
+            failAttempt(error);
+            return;
+          }
+          this.onError(error);
+          if (this.peer === peer && !this.isHost && !this.intentionalClose) {
+            this._setStatus(false);
+            this._scheduleReconnect();
+          }
+        });
+        peer.on("disconnected", () => {
+          if (this.peer === peer && !this.intentionalClose) {
+            try { peer.reconnect(); } catch (error) { this.onError(error); }
+          }
+        });
+      };
+
+      openAttempt();
     });
   }
 
