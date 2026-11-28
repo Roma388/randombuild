@@ -2630,19 +2630,24 @@ useEffect(() => {
     }
 
     /*
-     * ВАЖНО: .app масштабируется внешним CSS transform: scale().
-     * getBoundingClientRect() возвращает уже уменьшенные координаты,
-     * а translate3d() задаёт смещение в исходных CSS-пикселях.
-     * Если использовать getBoundingClientRect(), масштаб применяется
-     * дважды и лента не доезжает до результата.
+     * .app масштабируется внешним CSS transform: scale().
+     * Поэтому измеряем значения computed style: они остаются в исходных
+     * CSS-пикселях и не содержат внешнего масштаба.
      *
-     * offsetTop возвращает координаты исходной раскладки и включает
-     * межкарточный gap flex-контейнера. Поэтому расстояние остаётся
-     * правильным при любом масштабе всего игрового экрана.
+     * ВАЖНО: offsetTop и offsetHeight возвращают целые CSS-пиксели.
+     * Высота карточки и gap у нас дробные (cqh), поэтому округление
+     * шага даже на доли пикселя накапливается после каждого оборота:
+     * position * roundedStep постепенно уводит результат из рамки.
+     *
+     * computedStyle.height и computedStyle.rowGap сохраняют дробную
+     * точность фактической раскладки. Шаг = высота карточки + gap.
      */
-    const firstTop = cards[0].offsetTop;
-    const secondTop = cards[1].offsetTop;
-    const measuredStep = secondTop - firstTop;
+    const cardStyle = window.getComputedStyle(cards[0]);
+    const trackStyle = window.getComputedStyle(track);
+    const cardHeight = Number.parseFloat(cardStyle.height);
+    const rowGap = Number.parseFloat(trackStyle.rowGap);
+
+    const measuredStep = cardHeight + rowGap;
 
     if (
       Number.isFinite(measuredStep) &&
