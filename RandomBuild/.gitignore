@@ -1,0 +1,18 @@
+# Dependencies and build output
+node_modules/
+dist/
+.vite/
+
+# Local secrets and runtime state
+.env
+.env.*
+!.env.example
+SignalServer/.env
+Server/auth-state.json
+Server/randombuild-stats.json
+Server/*.log
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/

@@ -1,0 +1,31 @@
+# Coturn config for a Yandex Cloud VM.
+# Replace PUBLIC_IPV4, PRIVATE_IPV4 and TURN_SECRET.
+listening-port=3478
+tls-listening-port=5349
+
+listening-ip=PRIVATE_IPV4
+relay-ip=PRIVATE_IPV4
+external-ip=PUBLIC_IPV4/PRIVATE_IPV4
+
+min-port=49160
+max-port=49200
+
+realm=randombuild
+server-name=randombuild
+use-auth-secret
+static-auth-secret=TURN_SECRET
+
+fingerprint
+stale-nonce
+no-cli
+no-multicast-peers
+no-loopback-peers
+no-tlsv1
+no-tlsv1_1
+
+cert=/etc/turnserver/tls/fullchain.pem
+pkey=/etc/turnserver/tls/privkey.pem
+
+# Keep logs manageable; systemd journal can also be used.
+simple-log
+log-file=/var/log/turnserver/turnserver.log

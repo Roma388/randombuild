@@ -1,0 +1,14 @@
+{
+  "name": "randombuild-russia-signaling",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Self-hosted WebRTC signaling service for RANDOMBUILD",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
