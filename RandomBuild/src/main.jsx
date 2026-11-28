@@ -1602,9 +1602,9 @@ function loadPlayerSession() {
       typeof saved !== "object" ||
       typeof saved.token !== "string" ||
       !saved.token ||
-      !["peerjs", "webrtc"].includes(saved.transport)
+      saved.transport !== "peerjs"
     ) {
-      if (saved?.token && !["peerjs", "webrtc"].includes(saved.transport)) {
+      if (saved?.token && saved.transport !== "peerjs") {
         localStorage.removeItem(PLAYER_SESSION_STORAGE_KEY);
       }
       return null;
@@ -1612,7 +1612,7 @@ function loadPlayerSession() {
 
     return {
       token: saved.token,
-      transport: "webrtc",
+      transport: "peerjs",
       nickname: String(saved.nickname || "").trim(),
       slot: Number(saved.slot) || 0,
       roomCode: String(saved.roomCode || "").trim().toUpperCase(),
@@ -2179,7 +2179,7 @@ useEffect(() => {
 }, [contractLevel, contractProgress, contractLifetimeStats]);
 
 // Восстановление комнаты после перезагрузки страницы.
-// Хост регистрирует код комнаты в собственной сигнализации и загружает состояние из localStorage.
+// Хост поднимает PeerJS с тем же ID и загружает приватное состояние из localStorage.
 // Остальные участники подключаются к нему по сохранённому коду и автоматически повторяют попытки.
 useEffect(() => {
   if (roomRestoreStartedRef.current) return;

@@ -1,9 +1,28 @@
-import { Peer } from "./rtcPeer";
+import { Peer } from "peerjs";
 
 const HOSTED_ROOM_STORAGE_KEY = "randomBuildHostedRoomV1";
 const ROOM_SNAPSHOT_STORAGE_KEY = "randomBuildRoomSnapshotV1";
 const MAX_ROOM_PLAYERS = 3;
 const ROOM_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+// Сохраняем PeerJS Cloud для сигнализации. Вместо Google STUN используем
+// официальный STUN Яндекса; TURN PeerJS остаётся резервом для сложных NAT.
+const PEER_OPTIONS = {
+  debug: 1,
+  config: {
+    iceServers: [
+      { urls: "stun:stun.rtc.yandex.net:3478" },
+      {
+        urls: [
+          "turn:eu-0.turn.peerjs.com:3478",
+          "turn:us-0.turn.peerjs.com:3478",
+        ],
+        username: "peerjs",
+        credential: "peerjsp",
+      },
+    ],
+    sdpSemantics: "unified-plan",
+  },
+};
 const PEER_OPEN_TIMEOUT_MS = 15000;
 const JOIN_TIMEOUT_MS = 15000;
 const RECONNECT_DELAY_MS = 5000;
@@ -252,7 +271,7 @@ export class RoomNetwork {
       let settled = false;
 
       try {
-        peer = new Peer(peerId || null);
+        peer = peerId ? new Peer(peerId, PEER_OPTIONS) : new Peer(PEER_OPTIONS);
       } catch (error) {
         reject(error);
         return;
@@ -269,7 +288,7 @@ export class RoomNetwork {
         try { peer.destroy(); } catch {}
         finish(
           reject,
-          new Error("Не удалось подключиться к службе сигнализации RANDOMBUILD. Проверьте её адрес и доступность без VPN.")
+          new Error("Не удалось подключиться к серверу сигнализации PeerJS Cloud (0.peerjs.com:443). Проверьте доступность этого адреса в вашей сети.")
         );
       }, PEER_OPEN_TIMEOUT_MS);
 
@@ -284,6 +303,11 @@ export class RoomNetwork {
         if (this.peer === peer && !this.isHost && !this.intentionalClose) {
           this._setStatus(false);
           this._scheduleReconnect();
+        }
+      });
+      peer.on("disconnected", () => {
+        if (this.peer === peer && !this.intentionalClose) {
+          try { peer.reconnect(); } catch (error) { this.onError(error); }
         }
       });
     });
@@ -379,7 +403,7 @@ export class RoomNetwork {
         type: "join-accepted",
         session: {
           token,
-          transport: "webrtc",
+          transport: "peerjs",
           nickname: player.nickname,
           slot,
           roomCode: this.room.code,
@@ -533,7 +557,7 @@ export class RoomNetwork {
       let accepted = false;
       let connection;
       const timeout = window.setTimeout(() => {
-        finish(reject, new Error("Не удалось найти активную комнату. Проверьте ключ и подключение хоста."));
+        finish(reject, new Error("PeerJS Cloud доступен, но WebRTC-соединение с хостом не установилось за отведённое время. Проверьте, что хост держит комнату открытой; если он подключён, вероятна проблема с прохождением WebRTC/STUN/TURN через сеть."));
         try { connection?.close(); } catch {}
       }, timeoutMs);
 
@@ -737,7 +761,7 @@ export class RoomNetwork {
     const token = createToken();
     this.session = {
       token,
-      transport: "webrtc",
+      transport: "peerjs",
       nickname: safeNickname,
       slot: 1,
       roomCode,
@@ -779,7 +803,7 @@ export class RoomNetwork {
     this.room = room;
     this.session = {
       token: room.hostToken,
-      transport: "webrtc",
+      transport: "peerjs",
       nickname: host.nickname,
       slot: 1,
       roomCode: room.code,
@@ -822,7 +846,7 @@ export class RoomNetwork {
       this.isHost = false;
       this.session = {
         token: playerToken,
-        transport: "webrtc",
+        transport: "peerjs",
         nickname: result.session?.nickname || safeNickname,
         slot: Number(result.session?.slot) || 0,
         roomCode: safeCode,
@@ -853,7 +877,7 @@ export class RoomNetwork {
     };
     this.intentionalClose = false;
     this.isHost = false;
-    this.session = { ...session, transport: "webrtc", nickname: context.nickname, isHost: false };
+    this.session = { ...session, transport: "peerjs", nickname: context.nickname, isHost: false };
     this.clientContext = context;
     try {
       this.peer = await this._openPeer();
@@ -865,7 +889,7 @@ export class RoomNetwork {
         ...this.session,
         ...result.session,
         token: context.token,
-        transport: "webrtc",
+        transport: "peerjs",
         roomCode: context.roomCode,
         isHost: false,
       };

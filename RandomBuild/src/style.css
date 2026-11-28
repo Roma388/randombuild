@@ -1,3 +1,4 @@
+
 :root {
   --hunt-ink: #090906;
   --hunt-panel: #15130f;
@@ -43,7 +44,7 @@ body {
   position: relative;
   min-height: 100vh;
   color: var(--hunt-bone);
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "PT Serif", Georgia, serif;
   background-color: var(--hunt-ink);
   background-image:
     linear-gradient(
@@ -331,7 +332,7 @@ button {
   box-shadow: none;
 
   color: #d9c9a7;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "PT Serif", Georgia, serif;
   font-size: clamp(6px, 0.47cqw, 12px);
   font-weight: 700;
   line-height: 1.12;
@@ -377,7 +378,7 @@ button {
     no-repeat;
 
   color: #e4d0a8;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "PT Serif", Georgia, serif;
   font-size: clamp(9px, 0.68cqw, 17px);
   font-weight: 700;
   line-height: 1.1;
@@ -718,7 +719,7 @@ height: 74.2%;
   background-position: center;
 
   color: #e8dcc2;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "PT Serif", Georgia, serif;
   font-size: clamp(15px, 1.2cqw, 24px);
   font-weight: 700;
   letter-spacing: 1px;
@@ -771,7 +772,7 @@ height: 74.2%;
   margin: 0 0 4px 0;
 
   color: #d9c9a7;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "PT Serif", Georgia, serif;
   font-size: clamp(9px, 0.65cqw, 15px);
   font-weight: 700;
   letter-spacing: 1.5px;
@@ -1040,7 +1041,7 @@ z-index: 3;
 
   color: #f0dfbd;
   caret-color: #f0dfbd;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "PT Serif", Georgia, serif;
   font-size: clamp(12px, 2.5cqw, 18px);
   font-weight: 700;
   letter-spacing: 3px;
@@ -1119,7 +1120,7 @@ z-index: 3;
   padding: 0 4px;
 
   color: #e39a7b;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "PT Serif", Georgia, serif;
   font-size: clamp(9px, 2cqw, 13px);
   line-height: 1.25;
   text-align: center;
@@ -1142,7 +1143,7 @@ z-index: 3;
   color: #e1c48b;
   background: rgba(8, 7, 5, 0.94);
 
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "PT Serif", Georgia, serif;
   font-size: clamp(10px, 2.2cqw, 16px);
   font-weight: 700;
   letter-spacing: 1.5px;
@@ -1251,7 +1252,7 @@ z-index: 3;
 
   color: #e8dcc2;
 
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "PT Serif", Georgia, serif;
   font-size: 20px;
   font-weight: 700;
   line-height: 1;
@@ -1528,7 +1529,7 @@ body::before {
   box-shadow: none !important;
   color: #f0dfbd !important;
   caret-color: #f0dfbd;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(17px, 1.45cqw, 25px) !important;
   font-weight: 700 !important;
   line-height: 1 !important;
@@ -1894,7 +1895,7 @@ body::before {
   border: 0 !important;
   box-shadow: none !important;
   color: #e9d5ad !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(7px, 0.68cqw, 14px) !important;
   font-weight: 700 !important;
   line-height: 1.05 !important;
@@ -1972,7 +1973,7 @@ body::before {
   height: 100% !important;
   padding: 0 2px 5% !important;
   color: #ead8b7 !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(6px, 0.66cqw, 12px) !important;
   font-weight: 700 !important;
   line-height: 1.02 !important;
@@ -2002,7 +2003,7 @@ body::before {
   justify-content: center;
   background: rgba(9, 7, 5, 0.94);
   color: #e6c992;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "PT Serif", Georgia, serif;
   font-size: clamp(10px, 0.9cqw, 16px);
   font-weight: 700;
   letter-spacing: 1.4px;
@@ -2022,7 +2023,7 @@ body::before {
   justify-content: center;
   background: rgba(9, 7, 5, 0.94);
   color: #e6c992;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "PT Serif", Georgia, serif;
   font-size: clamp(8px, 0.8cqw, 14px);
   font-weight: 700;
   letter-spacing: 0.6px;
@@ -2041,7 +2042,7 @@ body::before {
   border: 1px solid rgba(79, 48, 25, 0.9);
   background: rgba(207, 176, 128, 0.96);
   color: #21150d;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "PT Serif", Georgia, serif;
   font-size: clamp(10px, 1.05cqw, 18px);
   font-weight: 700;
   letter-spacing: 0.4px;
@@ -2108,7 +2109,7 @@ body::before {
   box-shadow: none !important;
   color: #f2dfba !important;
   caret-color: #f2dfba !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(17px, 1.45cqw, 25px) !important;
   font-weight: 700 !important;
   line-height: 1 !important;
@@ -2238,7 +2239,7 @@ body::before {
   display: block !important;
   transform: rotate(-45deg) !important;
   color: inherit !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(14px, 1.1cqw, 20px) !important;
   font-weight: 700 !important;
   line-height: 1 !important;
@@ -2282,7 +2283,7 @@ body::before {
   border-radius: 0 !important;
   background: transparent !important;
   color: #ead8b7 !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(12px, 1.02cqw, 19px) !important;
   font-weight: 700 !important;
   letter-spacing: 0.04em !important;
@@ -2422,7 +2423,7 @@ body::before {
   border: 0 !important;
   box-shadow: none !important;
   color: #e9d5ad !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(7px, 0.64cqw, 13px) !important;
   font-weight: 700 !important;
   line-height: 1.02 !important;
@@ -2504,7 +2505,7 @@ body::before {
   box-shadow: none !important;
   color: #f2dfba !important;
   caret-color: #f2dfba !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(17px, 1.45cqw, 25px) !important;
   font-weight: 700 !important;
   line-height: 1 !important;
@@ -2656,7 +2657,7 @@ body::before {
   padding: 0 !important;
   transform: none !important;
   color: #f0dfbd !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(14px, 1.10cqw, 20px) !important;
   font-weight: 700 !important;
   line-height: 1 !important;
@@ -2965,7 +2966,7 @@ body::before {
   background: transparent !important;
   box-shadow: none !important;
   color: #ead8b7 !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(12px, 1.0cqw, 18px) !important;
   font-weight: 700 !important;
   line-height: 1 !important;
@@ -3149,7 +3150,7 @@ body::before {
   background-image: none !important;
   box-shadow: none !important;
   color: #ead8b7 !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(14px, 1.02cqw, 19px) !important;
   font-weight: 700 !important;
   line-height: 1 !important;
@@ -3192,7 +3193,7 @@ body::before {
 
 .header .language-toggle .language-choice {
   color: #ead8b7 !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: inherit !important;
   font-weight: 700 !important;
   line-height: 1 !important;
@@ -4520,7 +4521,7 @@ height: clamp(45px, 3.6cqw, 69px) !important;
   margin: 0 !important;
   padding: 0 !important;
   color: #d8c7a7 !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(9px, 0.68cqw, 13px) !important;
   font-weight: 700 !important;
   line-height: 1 !important;
@@ -4785,7 +4786,7 @@ height: clamp(45px, 3.6cqw, 69px) !important;
   justify-self: end !important;
   min-width: 0 !important;
   color: #ead8b7 !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(9px, 0.92cqw, 16px) !important;
   font-weight: 700 !important;
   line-height: 1 !important;
@@ -5232,7 +5233,7 @@ body {
   background: linear-gradient(180deg, #4a3824 0%, #21170f 48%, #100d09 100%) !important;
   color: #f0d9ad !important;
 
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(8px, 0.82cqw, 12px) !important;
   font-weight: 700 !important;
   line-height: 1 !important;
@@ -5378,7 +5379,7 @@ body {
   justify-content: center !important;
   overflow: hidden !important;
   color: #e1c48b !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(10px, 1.05cqw, 17px) !important;
   font-weight: 700 !important;
   line-height: 1 !important;
@@ -5470,7 +5471,7 @@ body {
 
 .player-registration-title {
   color: #e1c48b !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(22px, 3cqw, 32px) !important;
   font-weight: 700 !important;
   letter-spacing: 0.12em !important;
@@ -5482,7 +5483,7 @@ body {
 .player-registration-subtitle {
   margin: 12px 0 22px !important;
   color: #aa9a7a !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: 14px !important;
   line-height: 1.45 !important;
 }
@@ -5498,7 +5499,7 @@ body {
   outline: none !important;
   background: rgba(3, 3, 2, 0.82) !important;
   color: #ead8b7 !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: 16px !important;
   text-align: center !important;
   box-shadow:
@@ -5520,7 +5521,7 @@ body {
 .player-registration-error {
   margin-top: 10px !important;
   color: #d96a58 !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: 13px !important;
   line-height: 1.35 !important;
 }
@@ -5538,7 +5539,7 @@ body {
       rgba(34, 28, 20, 0.98)
     ) !important;
   color: #e1c48b !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: 15px !important;
   font-weight: 700 !important;
   letter-spacing: 0.08em !important;
@@ -5591,7 +5592,7 @@ body {
   border: 0 !important;
   background: transparent !important;
   color: #c9b58f !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: 12px !important;
   cursor: pointer !important;
   text-shadow: 0 1px 3px #000 !important;
@@ -5614,7 +5615,7 @@ body {
   box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.78), 0 4px 16px rgba(0, 0, 0, 0.65) !important;
   color: #e2cfaa !important;
   z-index: 120 !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
 }
 
 .room-control-title {
@@ -5643,7 +5644,7 @@ body {
   border: 1px solid rgba(181, 137, 73, 0.7) !important;
   background: linear-gradient(180deg, #493622, #1a120b) !important;
   color: #e7d1a8 !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(8px, 0.68cqw, 11px) !important;
   font-weight: 700 !important;
   cursor: pointer !important;
@@ -5795,7 +5796,7 @@ body {
   box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.92), 0 4px 18px rgba(0, 0, 0, 0.72) !important;
   color: #e2cfaa !important;
   z-index: 35 !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
 }
 
 .room-control-panel::before,
@@ -5955,7 +5956,7 @@ body {
   border: 1px solid rgba(193, 145, 79, 0.92) !important;
   background: linear-gradient(180deg, rgba(91, 55, 34, 0.98), rgba(26, 13, 9, 0.98)) !important;
   color: #e9d2a7 !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(8px, 0.7cqw, 12px) !important;
   font-weight: 700 !important;
   letter-spacing: 0.035em !important;
@@ -5988,7 +5989,7 @@ body {
   outline: none !important;
   background: rgba(3, 3, 2, 0.86) !important;
   color: #ead8b7 !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(8px, 0.72cqw, 12px) !important;
   letter-spacing: 0.1em !important;
   text-align: center !important;
@@ -6003,7 +6004,7 @@ body {
   border: 1px solid rgba(181, 137, 73, 0.72) !important;
   background: linear-gradient(180deg, rgba(72, 54, 34, 0.98), rgba(22, 16, 10, 0.98)) !important;
   color: #e6c992 !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(7px, 0.62cqw, 11px) !important;
   font-weight: 700 !important;
   white-space: nowrap !important;
@@ -6440,7 +6441,7 @@ body {
   margin: 0 !important;
   transform: translate(-50%, -50%) !important;
   color: #e7d2aa !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(7px, 4.2cqw, 13px) !important;
   font-weight: 700 !important;
   line-height: 1 !important;
@@ -6520,7 +6521,7 @@ body {
   margin: 0 !important;
   padding: 0 2px !important;
   color: #e6d4b4 !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(9px, 5.2cqw, 16px) !important;
   font-weight: 400 !important;
   line-height: 1.1 !important;
@@ -6561,7 +6562,7 @@ body {
   margin: 0 !important;
   padding: 0 !important;
   color: #e5d2ae !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(7px, 4.1cqw, 13px) !important;
   line-height: 1 !important;
   text-shadow: 0 1px 3px #000 !important;
@@ -6588,7 +6589,7 @@ body {
   border-radius: 0 !important;
   background: linear-gradient(180deg, rgba(47, 33, 20, 0.94), rgba(8, 7, 5, 0.96)) !important;
   color: #e5c994 !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(6px, 3.2cqw, 10px) !important;
   font-weight: 700 !important;
   line-height: 1 !important;
@@ -6634,7 +6635,7 @@ body {
   border-radius: 0 !important;
   background: rgba(5, 5, 4, 0.88) !important;
   color: #ead8b7 !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(7px, 3.3cqw, 10px) !important;
   letter-spacing: 0.04em !important;
   text-align: center !important;
@@ -6651,7 +6652,7 @@ body {
   border-radius: 0 !important;
   background: linear-gradient(180deg, rgba(47, 33, 20, 0.96), rgba(8, 7, 5, 0.96)) !important;
   color: #e6c992 !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(6px, 3.0cqw, 9px) !important;
   font-weight: 700 !important;
   line-height: 1 !important;
@@ -6705,7 +6706,7 @@ body {
       transparent 1px 5px
     ) !important;
   color: #ead9b9 !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-weight: 700 !important;
   text-shadow:
     0 1px 2px rgba(0, 0, 0, 0.98),
@@ -6912,7 +6913,7 @@ body {
   box-shadow: none !important;
   color: #eadcc1 !important;
   caret-color: #e8c991 !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(10px, 0.85cqw, 16px) !important;
   font-weight: 700 !important;
   line-height: 1 !important;
@@ -6999,7 +7000,7 @@ body {
   margin: 0 !important;
   padding: 0 2px !important;
   color: #ead8c2 !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(7px, 0.88cqw, 14px) !important;
   font-weight: 700 !important;
   line-height: 1 !important;
@@ -7113,7 +7114,7 @@ body {
   min-width: 0 !important;
   overflow: visible !important;
   color: #ead8b7 !important;
-  font-family: Georgia, "Times New Roman", serif !important;
+  font-family: "PT Serif", Georgia, serif !important;
   font-size: clamp(6px, 0.78cqw, 12px) !important;
   font-weight: 700 !important;
   line-height: 1 !important;
