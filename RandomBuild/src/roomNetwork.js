@@ -1,4 +1,4 @@
-import { Peer } from "peerjs";
+import { Peer } from "./rtcPeer";
 
 const HOSTED_ROOM_STORAGE_KEY = "randomBuildHostedRoomV1";
 const ROOM_SNAPSHOT_STORAGE_KEY = "randomBuildRoomSnapshotV1";
