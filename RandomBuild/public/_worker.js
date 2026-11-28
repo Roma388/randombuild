@@ -1,116 +1,99 @@
 /**
- * RandomBuild production signaling proxy.
+ * RANDOMBUILD PeerJS Cloud proxy for Cloudflare Pages.
  *
- * Browser -> https://randombuild.pages.dev/peerjs/*
+ * Browser -> https://<pages-host>/peerjs/*
  * Worker  -> https://0.peerjs.com/*
  *
- * This keeps PeerJS Cloud out of the browser's direct network path.
+ * PeerJS still handles signaling; WebRTC DataChannels continue to carry
+ * room data directly between browsers.
  */
 
 const UPSTREAM = "https://0.peerjs.com";
 const PREFIX = "/peerjs";
 
-function upstreamUrl(request) {
+function getUpstreamUrl(request) {
   const incoming = new URL(request.url);
   let path = incoming.pathname.slice(PREFIX.length);
   if (!path) path = "/";
   if (!path.startsWith("/")) path = `/${path}`;
-  return `${UPSTREAM}${path}${incoming.search}`;
+
+  const target = new URL(UPSTREAM);
+  target.pathname = path;
+  target.search = incoming.search;
+  return target;
 }
 
-function copyHeaders(source) {
+function makeSafeHttpHeaders(request) {
+  // Do not copy hop-by-hop or Cloudflare-reserved headers to an outbound
+  // Worker fetch. PeerServer's HTTP endpoints only need ordinary negotiation
+  // headers; the browser's Origin/Cookie/CF headers are not required.
   const headers = new Headers();
-  for (const [name, value] of source.entries()) {
-    const lower = name.toLowerCase();
-    if (lower === "host" || lower === "content-length") continue;
-    headers.set(name, value);
+  for (const name of ["accept", "accept-language"]) {
+    const value = request.headers.get(name);
+    if (value) headers.set(name, value);
   }
   return headers;
 }
 
 async function proxyHttp(request) {
-  const response = await fetch(upstreamUrl(request), {
+  const target = getUpstreamUrl(request);
+  const init = {
     method: request.method,
-    headers: copyHeaders(request.headers),
-    body: request.method === "GET" || request.method === "HEAD" ? undefined : request.body,
+    headers: makeSafeHttpHeaders(request),
     redirect: "manual",
-  });
+    cache: "no-store",
+  };
 
-  const headers = new Headers(response.headers);
-  headers.delete("set-cookie");
-  return new Response(response.body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers,
-  });
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    init.body = request.body;
+  }
+
+  // Return the upstream response as-is. PeerJS uses this for its plain-text
+  // ID endpoint; no browser CORS handling is needed because this is same-origin.
+  return fetch(target.toString(), init);
 }
 
 async function proxyWebSocket(request) {
+  const target = getUpstreamUrl(request);
   const upgrade = request.headers.get("Upgrade");
   if (!upgrade || upgrade.toLowerCase() !== "websocket") {
-    return new Response("Expected WebSocket", { status: 426 });
+    return new Response("Expected WebSocket upgrade", { status: 426 });
   }
 
-  const upstreamResponse = await fetch(upstreamUrl(request), {
-    headers: {
-      Upgrade: "websocket",
-      Connection: "Upgrade",
-      ...(request.headers.get("Sec-WebSocket-Protocol")
-        ? { "Sec-WebSocket-Protocol": request.headers.get("Sec-WebSocket-Protocol") }
-        : {}),
-    },
-  });
+  try {
+    // IMPORTANT: Cloudflare Workers forbids the hop-by-hop `Connection`
+    // request header. Setting `Upgrade` alone is the documented API; the
+    // Workers runtime generates Sec-WebSocket-Key and related handshake data.
+    const upstreamResponse = await fetch(target.toString(), {
+      headers: { Upgrade: "websocket" },
+    });
 
-  const upstream = upstreamResponse.webSocket;
-  if (!upstream) {
-    return new Response("PeerJS Cloud did not accept WebSocket", { status: 502 });
+    if (upstreamResponse.status !== 101 || !upstreamResponse.webSocket) {
+      const detail = await upstreamResponse.clone().text().catch(() => "");
+      console.error("[RandomBuild PeerJS proxy] Upstream rejected WebSocket", {
+        status: upstreamResponse.status,
+        detail: detail.slice(0, 500),
+        target: target.toString(),
+      });
+      return new Response(
+        `PeerJS upstream WebSocket handshake failed (HTTP ${upstreamResponse.status}).`,
+        { status: 502, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } }
+      );
+    }
+
+    // Passing the successful 101 response through preserves Cloudflare's
+    // native WebSocket proxy. No manual WebSocketPair/message pump is needed.
+    return upstreamResponse;
+  } catch (error) {
+    console.error("[RandomBuild PeerJS proxy] WebSocket upstream request failed", {
+      message: error?.message || String(error),
+      target: target.toString(),
+    });
+    return new Response(
+      `PeerJS upstream WebSocket request failed: ${error?.message || "unknown error"}`,
+      { status: 502, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } }
+    );
   }
-
-  const pair = new WebSocketPair();
-  const client = pair[0];
-  const server = pair[1];
-
-  server.accept({ allowHalfOpen: true });
-  upstream.accept({ allowHalfOpen: true });
-
-  let closed = false;
-  const closeBoth = (code = 1000, reason = "") => {
-    if (closed) return;
-    closed = true;
-    try {
-      if (server.readyState === WebSocket.OPEN || server.readyState === WebSocket.CLOSING) {
-        server.close(code >= 1000 && code <= 4999 ? code : 1000, reason.slice(0, 120));
-      }
-    } catch {}
-    try {
-      if (upstream.readyState === WebSocket.OPEN || upstream.readyState === WebSocket.CLOSING) {
-        upstream.close(code >= 1000 && code <= 4999 ? code : 1000, reason.slice(0, 120));
-      }
-    } catch {}
-  };
-
-  server.addEventListener("message", (event) => {
-    if (upstream.readyState !== WebSocket.OPEN) return;
-    try { upstream.send(event.data); } catch { closeBoth(1011, "Upstream send failed"); }
-  });
-
-  upstream.addEventListener("message", (event) => {
-    if (server.readyState !== WebSocket.OPEN) return;
-    try { server.send(event.data); } catch { closeBoth(1011, "Client send failed"); }
-  });
-
-  server.addEventListener("close", (event) => {
-    closeBoth(event.code, event.reason || "");
-  });
-
-  upstream.addEventListener("close", (event) => {
-    closeBoth(event.code, event.reason || "");
-  });
-
-  server.addEventListener("error", () => closeBoth(1011, "Client WebSocket error"));
-  upstream.addEventListener("error", () => closeBoth(1011, "PeerJS WebSocket error"));
-
-  return new Response(null, { status: 101, webSocket: client });
 }
 
 export default {
