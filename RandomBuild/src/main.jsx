@@ -19,6 +19,12 @@ import {
 
 import { filterItemsByRank } from "./data/itemRanks";
 import { itemPrices } from "./data/itemPrices";
+import {
+  RoomNetwork,
+  clearRoomStorage,
+  loadHostedRoom,
+  loadSavedRoomSnapshot,
+} from "./roomNetwork";
 
 import "./style.css";
 
@@ -1584,7 +1590,6 @@ const CONTRACT_PROGRESS_STORAGE_KEY = "randomBuildContractProgressV1";
 
 const PLAYER_SESSION_STORAGE_KEY = "randomBuildPlayerSessionV1";
 const PLAYER_NICKNAME_STORAGE_KEY = "randomBuildNicknameV1";
-const STATS_API_URL = `${window.location.protocol}//${window.location.hostname}:3002`;
 
 function loadPlayerSession() {
   try {
@@ -1596,15 +1601,22 @@ function loadPlayerSession() {
       !saved ||
       typeof saved !== "object" ||
       typeof saved.token !== "string" ||
-      !saved.token
+      !saved.token ||
+      saved.transport !== "peerjs"
     ) {
+      if (saved?.token && saved.transport !== "peerjs") {
+        localStorage.removeItem(PLAYER_SESSION_STORAGE_KEY);
+      }
       return null;
     }
 
     return {
       token: saved.token,
+      transport: "peerjs",
       nickname: String(saved.nickname || "").trim(),
       slot: Number(saved.slot) || 0,
+      roomCode: String(saved.roomCode || "").trim().toUpperCase(),
+      isHost: saved.isHost === true,
     };
   } catch {
     return null;
@@ -1928,7 +1940,7 @@ const [contractProgress, setContractProgress] = useState(savedContractState.prog
 const [contractLifetimeStats, setContractLifetimeStats] = useState(
   savedContractState.lifetimeStats || normalisePlayerLifetimeStats(savedContractState.progress)
 );
-// Синхронный источник накопительных значений: обновляется до постановки API-запроса в очередь.
+// Синхронный источник накопительных значений: обновляется до отправки P2P-сообщения.
 const contractLifetimeStatsRef = React.useRef(
   normalisePlayerLifetimeStats(savedContractState.lifetimeStats || savedContractState.progress)
 );
@@ -1953,23 +1965,35 @@ const lastHuntLogEventSeqRef = React.useRef(0);
 const [contractModeOn, setContractModeOn] = useState(false);
 const [lockedContractLevel, setLockedContractLevel] = useState(savedContractState.level);
 
-// Общая статистика трёх игроков. Сервер является источником истины,
-// localStorage хранит только сессию браузера и локальный кэш текущего игрока.
+// Общая статистика трёх игроков. Хост хранит состояние комнаты в своём браузере,
+// участники обмениваются обновлениями напрямую через WebRTC.
 const [playerSession, setPlayerSession] = useState(() => loadPlayerSession());
 const [nicknameDraft, setNicknameDraft] = useState(() => loadSavedPlayerNickname());
 const [roomCodeDraft, setRoomCodeDraft] = useState("");
 const [roomConnectionOpen, setRoomConnectionOpen] = useState(false);
 const [registrationError, setRegistrationError] = useState("");
 const [nicknameSaveError, setNicknameSaveError] = useState("");
-const [statsServerReady, setStatsServerReady] = useState(false);
 const [sharedPlayers, setSharedPlayers] = useState({});
-const [roomInfo, setRoomInfo] = useState(null);
+const [roomInfo, setRoomInfo] = useState(() => loadPlayerSession() ? loadSavedRoomSnapshot() : null);
+const roomRestoreStartedRef = React.useRef(false);
+const roomNetworkRef = React.useRef(null);
 
-// Serializes this player's writes and prevents an older room poll from
-// overwriting a just-entered value before the server finishes saving it.
-const statsSyncQueueRef = React.useRef(Promise.resolve());
-const statsSyncRequestIdRef = React.useRef(0);
-const statsSyncPendingRef = React.useRef(0);
+if (!roomNetworkRef.current) {
+  roomNetworkRef.current = new RoomNetwork({
+    onRoomUpdate: (room) => {
+      setRoomInfo(room || null);
+      setSharedPlayers(room?.players || {});
+    },
+    onRoomClosed: (message) => {
+      localStorage.removeItem(PLAYER_SESSION_STORAGE_KEY);
+      setPlayerSession(null);
+      setRoomInfo(null);
+      setSharedPlayers({});
+      setRegistrationError(message || (language === "ru" ? "Создатель закрыл комнату." : "The host closed the room."));
+    },
+    onError: (error) => console.warn("[RANDOMBUILD P2P]", error),
+  });
+}
 
 const currentPlayerSlot = playerSession?.slot || 0;
 const currentPlayerNickname = playerSession?.nickname || "";
@@ -1983,7 +2007,7 @@ const localRoomPlayer = currentPlayerSlot
   ? sortedRoomPlayers.find((player) => Number(player.slot) === Number(currentPlayerSlot))
   : null;
 // В локальном интерфейсе каждый участник видит себя в первом слоте.
-// Номера слотов на сервере не меняются — статистика остаётся привязана к владельцу.
+// Номера слотов в комнате не меняются — статистика остаётся привязана к владельцу.
 const roomPlayersForLocalView = localRoomPlayer
   ? [localRoomPlayer, ...sortedRoomPlayers.filter((player) => player !== localRoomPlayer)]
   : sortedRoomPlayers;
@@ -2025,11 +2049,8 @@ async function savePlayerNickname() {
     setNicknameSaveError(language === "ru" ? "Ник не может быть пустым." : "Nickname cannot be empty.");
     return;
   }
-
   if (nickname === previousNickname) return;
 
-  // Сразу обновляем собственный слот локально, чтобы новое имя было видно
-  // без задержки, пока сервер сохраняет изменение для остальных участников.
   const previousSession = playerSession;
   const optimisticSession = { ...previousSession, nickname };
   setPlayerSession(optimisticSession);
@@ -2044,33 +2065,16 @@ async function savePlayerNickname() {
   }));
 
   try {
-    const response = await fetch(`${STATS_API_URL}/api/room/nickname`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token: previousSession.token, nickname }),
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      throw new Error(data?.error || `HTTP ${response.status}`);
-    }
-
-    // Если за время запроса игрок уже вышел или перешёл в другую комнату,
-    // не перезаписываем новую сессию ответом от старой.
+    const room = await roomNetworkRef.current.updateNickname(nickname);
     if (loadPlayerSession()?.token !== previousSession.token) return;
 
-    const confirmedNickname = String(data?.player?.nickname || nickname).trim();
-    const confirmedSession = {
-      ...optimisticSession,
-      nickname: confirmedNickname,
-      slot: Number(data?.player?.slot) || currentPlayerSlot,
-    };
+    const confirmedSession = { ...optimisticSession, nickname };
     savePlayerSession(confirmedSession);
     setPlayerSession(confirmedSession);
-    updateNicknameDraft(confirmedNickname);
-
-    if (data?.room) {
-      setRoomInfo(data.room);
-      setSharedPlayers(data.room.players || {});
+    updateNicknameDraft(nickname);
+    if (room) {
+      setRoomInfo(room);
+      setSharedPlayers(room.players || {});
     }
     setNicknameSaveError("");
   } catch (error) {
@@ -2121,45 +2125,9 @@ function syncCurrentPlayerStats(nextStats, lifetimeDelta = {}, options = {}) {
 
   if (!playerSession?.token || !currentPlayerSlot) return;
 
-  const requestId = ++statsSyncRequestIdRef.current;
-  statsSyncPendingRef.current += 1;
-
-  statsSyncQueueRef.current = statsSyncQueueRef.current
-    .catch(() => {})
-    .then(async () => {
-      const response = await fetch(`${STATS_API_URL}/api/stats/update`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          token: playerSession.token,
-          stats: normalized,
-          lifetimeDelta: normalizedDelta,
-          resetLifetime: Boolean(options.resetLifetime),
-        }),
-      });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      return response.json();
-    })
-    .then((data) => {
-      if (requestId !== statsSyncRequestIdRef.current) return;
-      if (data?.room) {
-        setRoomInfo(data.room);
-        setSharedPlayers(data.room.players || {});
-      }
-      if (data?.player) {
-        replaceContractLifetimeStats(data.player.lifetimeStats ?? normalizedLifetime);
-      }
-      setStatsServerReady(true);
-    })
-    .catch((error) => {
-      if (requestId === statsSyncRequestIdRef.current) {
-        console.warn("Не удалось синхронизировать статистику:", error);
-        setStatsServerReady(false);
-      }
-    })
-    .finally(() => {
-      statsSyncPendingRef.current = Math.max(0, statsSyncPendingRef.current - 1);
-    });
+  // Игрок отправляет хосту только своё обновление. Хост изменяет состояние
+  // комнаты и рассылает новый снимок всем подключённым браузерам.
+  roomNetworkRef.current?.updateStats(normalized, normalizedDelta, options);
 }
 
 function getDisplayedPlayerStats(slot) {
@@ -2210,86 +2178,86 @@ useEffect(() => {
   }
 }, [contractLevel, contractProgress, contractLifetimeStats]);
 
-// Комната и игрок восстанавливаются после обновления страницы.
+// Восстановление комнаты после перезагрузки страницы.
+// Хост поднимает PeerJS с тем же ID и загружает приватное состояние из localStorage.
+// Остальные участники подключаются к нему по сохранённому коду и автоматически повторяют попытки.
 useEffect(() => {
+  if (roomRestoreStartedRef.current) return;
+  roomRestoreStartedRef.current = true;
   if (!playerSession?.token) return;
 
-  let active = true;
-
-  async function refreshRoom() {
-    const syncRequestIdAtStart = statsSyncRequestIdRef.current;
-    const hadPendingStatsSyncAtStart = statsSyncPendingRef.current > 0;
-
-    try {
-      const response = await fetch(
-        `${STATS_API_URL}/api/room?token=${encodeURIComponent(playerSession.token)}`,
-        { cache: "no-store" }
-      );
-
-      if (response.status === 401) {
-        localStorage.removeItem(PLAYER_SESSION_STORAGE_KEY);
-        if (active) {
-          setPlayerSession(null);
-          setSharedPlayers({});
-          setRoomInfo(null);
-          setStatsServerReady(false);
-        }
-        return;
-      }
-
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const data = await response.json();
-
-      if (!active) return;
-
-      if (data?.room) {
-        setRoomInfo(data.room);
-        setSharedPlayers(data.room.players || {});
-      }
-
-      if (data?.player) {
-        const serverSession = {
-          token: playerSession.token,
-          nickname: data.player.nickname,
-          slot: Number(data.player.slot),
-          roomCode: data.room?.code || playerSession.roomCode || "",
-          isHost: data.room?.hostToken === playerSession.token,
-        };
-        setPlayerSession(serverSession);
-        savePlayerSession(serverSession);
-
-        // Не позволяем ответу старого опроса затереть локальный ввод
-        // или данные, которые ещё находятся в очереди на сохранение.
-        if (
-          !hadPendingStatsSyncAtStart &&
-          syncRequestIdAtStart === statsSyncRequestIdRef.current &&
-          statsSyncPendingRef.current === 0
-        ) {
-          setContractProgress(normalisePlayerStats(data.player.stats));
-          replaceContractLifetimeStats(data.player.lifetimeStats ?? data.player.stats);
-        }
-      }
-
-      setStatsServerReady(true);
-    } catch (error) {
-      if (active) {
-        console.warn("Не удалось получить комнату RandomBuild:", error);
-        setStatsServerReady(false);
-      }
-    }
+  if (!playerSession.roomCode) {
+    localStorage.removeItem(PLAYER_SESSION_STORAGE_KEY);
+    clearRoomStorage();
+    setPlayerSession(null);
+    setRoomInfo(null);
+    setSharedPlayers({});
+    return;
   }
 
-  refreshRoom();
-  const intervalId = window.setInterval(refreshRoom, 1000);
-  return () => {
-    active = false;
-    window.clearInterval(intervalId);
-  };
-}, [playerSession?.token]);
+  if (playerSession.isHost) {
+    const savedRoom = loadHostedRoom();
+    if (!savedRoom || savedRoom.code !== playerSession.roomCode) {
+      localStorage.removeItem(PLAYER_SESSION_STORAGE_KEY);
+      clearRoomStorage();
+      setPlayerSession(null);
+      setRoomInfo(null);
+      setSharedPlayers({});
+      setRegistrationError(language === "ru"
+        ? "Сохранённое состояние комнаты хоста не найдено. Создайте новую комнату."
+        : "The saved host room was not found. Create a new room.");
+      return;
+    }
+
+    roomNetworkRef.current.restoreHost(
+      savedRoom,
+      playerSession,
+      contractProgress,
+      contractLifetimeStats
+    ).then((result) => {
+      savePlayerSession(result.session);
+      setPlayerSession(result.session);
+      setRoomInfo(result.room);
+      setSharedPlayers(result.room.players || {});
+      updateNicknameDraft(result.session.nickname || nicknameDraft);
+      setRegistrationError("");
+    }).catch((error) => {
+      console.error("Не удалось восстановить комнату хоста:", error);
+      setRegistrationError(error?.message || (language === "ru"
+        ? "Не удалось восстановить комнату."
+        : "Could not restore the room."));
+    });
+    return;
+  }
+
+  roomNetworkRef.current.restoreGuest({
+    session: playerSession,
+    nickname: nicknameDraft || playerSession.nickname,
+    stats: contractProgress,
+    lifetimeStats: contractLifetimeStats,
+  }).then((result) => {
+    if (result.session) {
+      savePlayerSession(result.session);
+      setPlayerSession(result.session);
+    }
+    if (result.room) {
+      setRoomInfo(result.room);
+      setSharedPlayers(result.room.players || {});
+      const ownPlayer = result.room.players?.[String(result.session?.slot || playerSession.slot)];
+      if (ownPlayer) {
+        setContractProgress(normalisePlayerStats(ownPlayer.stats));
+        replaceContractLifetimeStats(ownPlayer.lifetimeStats ?? ownPlayer.stats);
+      }
+    }
+  }).catch((error) => {
+    console.error("Не удалось восстановить подключение к комнате:", error);
+  });
+  // Восстановление выполняется один раз по сессии, прочитанной из localStorage.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, []);
 
 async function createRoom() {
   const nickname = effectiveRoomNickname;
-  const previousToken = String(playerSession?.token || "").trim();
   if (!nickname) {
     setRegistrationError(language === "ru" ? "Введите ник." : "Enter your nickname.");
     return;
@@ -2297,49 +2265,21 @@ async function createRoom() {
 
   setRegistrationError("");
   try {
-    const response = await fetch(`${STATS_API_URL}/api/room/create`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        nickname,
-        legacyStats: contractProgress,
-        legacyLifetimeStats: contractLifetimeStats,
-      }),
+    const result = await roomNetworkRef.current.createRoom({
+      nickname,
+      stats: contractProgress,
+      lifetimeStats: contractLifetimeStats,
     });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data?.error || `HTTP ${response.status}`);
-
-    // При создании новой комнаты из одиночной старой комнаты
-    // освобождаем прежнюю сессию только после успешного создания.
-    if (previousToken) {
-      fetch(`${STATS_API_URL}/api/room/leave`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: previousToken }),
-        keepalive: true,
-      }).catch((leaveError) => {
-        console.warn("Не удалось покинуть предыдущую комнату:", leaveError);
-      });
-    }
-
-    const nextSession = {
-      token: data.token,
-      nickname: data.player.nickname,
-      slot: Number(data.player.slot),
-      roomCode: data.room.code,
-      isHost: true,
-    };
-    savePlayerSession(nextSession);
-    setPlayerSession(nextSession);
-    setRoomInfo(data.room);
-    setSharedPlayers(data.room.players || {});
-    setContractProgress(normalisePlayerStats(data.player.stats));
-    replaceContractLifetimeStats(data.player.lifetimeStats ?? data.player.stats);
-    updateNicknameDraft(data.player.nickname || nickname);
+    savePlayerSession(result.session);
+    setPlayerSession(result.session);
+    setRoomInfo(result.room);
+    setSharedPlayers(result.room.players || {});
+    setContractProgress(normalisePlayerStats(result.room.players["1"].stats));
+    replaceContractLifetimeStats(result.room.players["1"].lifetimeStats);
+    updateNicknameDraft(result.session.nickname || nickname);
     setRoomCodeDraft("");
     setRoomConnectionOpen(false);
     setRegistrationError("");
-    setStatsServerReady(true);
   } catch (error) {
     console.error("Не удалось создать комнату:", error);
     setRegistrationError(error?.message || (language === "ru" ? "Не удалось создать комнату." : "Could not create room."));
@@ -2349,7 +2289,6 @@ async function createRoom() {
 async function joinRoom() {
   const nickname = effectiveRoomNickname;
   const roomCode = String(roomCodeDraft || "").trim().toUpperCase();
-  const previousToken = String(playerSession?.token || "").trim();
   const previousRoomCode = String(playerSession?.roomCode || "").trim().toUpperCase();
 
   if (!nickname) {
@@ -2360,59 +2299,32 @@ async function joinRoom() {
     setRegistrationError(language === "ru" ? "Введите ключ комнаты." : "Enter the room key.");
     return;
   }
-  if (previousToken && previousRoomCode && previousRoomCode === roomCode) {
+  if (playerSession?.token && previousRoomCode === roomCode) {
     setRegistrationError(language === "ru" ? "Вы уже находитесь в этой комнате." : "You are already in this room.");
     return;
   }
 
   setRegistrationError("");
   try {
-    // Сначала пытаемся войти в новую комнату без старого токена.
-    // Старую комнату покидаем только после успешного подключения,
-    // чтобы неверный ключ не лишил игрока текущей комнаты.
-    const response = await fetch(`${STATS_API_URL}/api/room/join`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        roomCode,
-        nickname,
-        token: null,
-        legacyStats: contractProgress,
-        legacyLifetimeStats: contractLifetimeStats,
-      }),
+    const result = await roomNetworkRef.current.joinRoom({
+      roomCode,
+      nickname,
+      stats: contractProgress,
+      lifetimeStats: contractLifetimeStats,
     });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data?.error || `HTTP ${response.status}`);
-
-    if (previousToken) {
-      fetch(`${STATS_API_URL}/api/room/leave`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: previousToken }),
-        keepalive: true,
-      }).catch((leaveError) => {
-        console.warn("Не удалось покинуть предыдущую комнату:", leaveError);
-      });
+    savePlayerSession(result.session);
+    setPlayerSession(result.session);
+    setRoomInfo(result.room);
+    setSharedPlayers(result.room?.players || {});
+    const ownPlayer = result.room?.players?.[String(result.session.slot)];
+    if (ownPlayer) {
+      setContractProgress(normalisePlayerStats(ownPlayer.stats));
+      replaceContractLifetimeStats(ownPlayer.lifetimeStats ?? ownPlayer.stats);
     }
-
-    const nextSession = {
-      token: data.token,
-      nickname: data.player.nickname,
-      slot: Number(data.player.slot),
-      roomCode: data.room.code,
-      isHost: data.room.hostToken === data.token,
-    };
-    savePlayerSession(nextSession);
-    setPlayerSession(nextSession);
-    setRoomInfo(data.room);
-    setSharedPlayers(data.room.players || {});
-    setContractProgress(normalisePlayerStats(data.player.stats));
-    replaceContractLifetimeStats(data.player.lifetimeStats ?? data.player.stats);
-    updateNicknameDraft(data.player.nickname || nickname);
+    updateNicknameDraft(result.session.nickname || nickname);
     setRoomCodeDraft("");
     setRoomConnectionOpen(false);
     setRegistrationError("");
-    setStatsServerReady(true);
   } catch (error) {
     console.error("Не удалось подключиться к комнате:", error);
     setRegistrationError(error?.message || (language === "ru" ? "Не удалось подключиться к комнате." : "Could not join room."));
@@ -2422,17 +2334,12 @@ async function joinRoom() {
 function leaveRoom() {
   if (!playerSession?.token) return;
   const savedNickname = playerSession.nickname || nicknameDraft;
-  fetch(`${STATS_API_URL}/api/room/leave`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ token: playerSession.token }),
-    keepalive: true,
-  }).catch(() => {});
+  roomNetworkRef.current?.leaveRoom();
   localStorage.removeItem(PLAYER_SESSION_STORAGE_KEY);
+  clearRoomStorage();
   setPlayerSession(null);
   setRoomInfo(null);
   setSharedPlayers({});
-  setStatsServerReady(false);
   updateNicknameDraft(savedNickname);
   setRoomCodeDraft("");
   setRoomConnectionOpen(false);

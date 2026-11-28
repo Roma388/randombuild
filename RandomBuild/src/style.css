@@ -7105,7 +7105,7 @@ body {
   z-index: 2 !important;
   pointer-events: none !important;
   user-select: none !important;
-  transform: translate(-25px, 0px) !important;
+  transform: translate(-10px, 0px) !important;
 }
 
 #root .app .contract-progress > .contract-side-board .contract-goals-board-total {
