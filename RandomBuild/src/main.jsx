@@ -3469,9 +3469,9 @@ await sleep(
           stats={getDisplayedPlayerStats(1)}
           lifetimeStats={getDisplayedPlayerLifetimeStats(1)}
           showLifetime={currentPlayerSlot === 1 || !currentPlayerSlot}
-          editable={currentPlayerSlot === 1}
+          editable={currentPlayerSlot === 1 || !currentPlayerSlot}
           language={language}
-          drafts={currentPlayerSlot === 1 ? contractStatDrafts : { kills: "", money: "" }}
+          drafts={currentPlayerSlot === 1 || !currentPlayerSlot ? contractStatDrafts : { kills: "", money: "" }}
           onDraftChange={updateContractStat}
           onCommit={commitContractStat}
           contractLevel={contractLevel}
