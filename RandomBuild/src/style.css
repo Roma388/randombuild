@@ -1822,6 +1822,7 @@ body::before {
 .roulette-card {
   position: relative !important;
   isolation: isolate;
+  box-sizing: border-box !important;
   flex: 0 0 var(--rb-roulette-card-height) !important;
   width: 100% !important;
   height: var(--rb-roulette-card-height) !important;
@@ -1850,6 +1851,7 @@ body::before {
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
+  box-sizing: border-box !important;
   width: 100% !important;
   height: 100% !important;
   overflow: hidden !important;
