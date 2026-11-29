@@ -1166,33 +1166,41 @@ function generateBuild(
 }
 
 /*
- * Создаёт длинную ленту для рулетки.
- *
- * Первые 2 элемента находятся слева
- * от центральной ячейки.
- *
- * Затем идут случайные элементы.
- *
- * В конце находится заранее выбранный
- * результат.
- *
- * После него ещё 2 элемента справа.
+ * Каждая карточка ленты — объект { id, item } с уникальным id.
+ * id служит React-key, поэтому при пересборке ленты карточки,
+ * которые уже стоят в окне, не пересоздаются (нет мигания картинок).
  */
-function createRouletteItems(pool, result, beforeCount = 45) {
-  const before = [];
+let rouletteEntryCounter = 0;
 
-  for (let i = 0; i < beforeCount; i++) {
-    before.push(randomItem(pool));
+function makeRouletteEntry(item) {
+  rouletteEntryCounter += 1;
+  return { id: rouletteEntryCounter, item };
+}
+
+/*
+ * Собирает ленту для ОДНОГО прокрута.
+ *
+ *   visible — 5 карточек, которые сейчас видны в окне
+ *             (индексы 0..4, центральная = индекс 2);
+ *   steps   — на сколько карточек прокрутится лента;
+ *   result  — выпавший предмет: он окажется в центре.
+ *
+ * Лента всегда начинается с нуля, поэтому индексы больше не
+ * накапливаются от прокрута к прокруту.
+ */
+function buildRouletteStrip(pool, result, visible, steps) {
+  const strip = [...visible];
+  const resultIndex = 2 + steps;
+
+  while (strip.length < resultIndex) {
+    strip.push(makeRouletteEntry(randomItem(pool)));
   }
 
-  return [
-    randomItem(pool),
-    randomItem(pool),
-    ...before,
-    result,
-    randomItem(pool),
-    randomItem(pool),
-  ];
+  strip.push(makeRouletteEntry(result));
+  strip.push(makeRouletteEntry(randomItem(pool)));
+  strip.push(makeRouletteEntry(randomItem(pool)));
+
+  return strip;
 }
 
 const ROULETTE_BASE_DURATION = 2200;
@@ -1215,192 +1223,76 @@ function RouletteRow({
   labelCycle,
   stopOrder,
   dualPistols = false,
-  rouletteStep = null,
   slotMatch = false,
 }) {
+  // До первой генерации в окне просто 5 случайных карточек.
   const [items, setItems] = useState(() =>
-  createRouletteItems(
-    pool,
-    result,
-    ROULETTE_BASE_STEPS +
-      stopOrder *
-        ROULETTE_EXTRA_STEPS
-  )
-);
+    Array.from({ length: 5 }, () =>
+      makeRouletteEntry(randomItem(pool))
+    )
+  );
 
-  const [position, setPosition] = useState(2);
-  const [transition, setTransition] =
-    useState("none");
+  // position — индекс карточки, лежащей в ВЕРХНЕЙ строке окна.
+  // Центральная карточка всегда items[position + 2].
+  const [position, setPosition] = useState(0);
+  const [transition, setTransition] = useState("none");
 
-    const [shownLabelCycle, setShownLabelCycle] = useState(0);
+  const [shownLabelCycle, setShownLabelCycle] = useState(0);
 
-const resultLabelTimerRef = React.useRef(null);
-
-  const centerIndexRef =
-  React.useRef(2);
-
-const generationRef =
-  React.useRef(generation);
-
-const hasSpunRef =
-  React.useRef(false);
+  const resultLabelTimerRef = React.useRef(null);
+  const generationRef = React.useRef(generation);
 
   useEffect(() => {
-  if (
-    generation === 0 ||
-    generationRef.current === generation
-  ) {
-    return;
-  }
-
-  if (resultLabelTimerRef.current !== null) {
-  clearTimeout(resultLabelTimerRef.current);
-  resultLabelTimerRef.current = null;
-}
-
-
-  const isFirstSpin =
-    !hasSpunRef.current;
-
-  generationRef.current =
-    generation;
-
-  hasSpunRef.current = true;
-
-  /*
-   * Текущий центральный индекс.
-   */
-  const currentCenter =
-    centerIndexRef.current;
-
-  /*
-   * Количество карточек,
-   * которые должна пройти рулетка.
-   */
-  const steps =
-    ROULETTE_BASE_STEPS +
-    stopOrder *
-      ROULETTE_EXTRA_STEPS;
-
-  /*
-   * Продолжительность анимации.
-   */
-  const duration =
-    ROULETTE_BASE_DURATION +
-    stopOrder *
-      ROULETTE_STOP_INTERVAL;
-
-  /*
-   * Индекс, на котором должен
-   * оказаться новый результат.
-   */
-  const resultIndex =
-    currentCenter + steps;
-
-  /*
-   * При первом запуске результат
-   * уже находится в нужном месте:
-   * его подготовила createRouletteItems().
-   *
-   * При повторных запусках мы
-   * достраиваем ленту до нужного индекса.
-   */
-  if (!isFirstSpin) {
-    const nextItems = [
-      ...items,
-    ];
-
-    while (
-      nextItems.length < resultIndex
+    if (
+      generation === 0 ||
+      generationRef.current === generation
     ) {
-      nextItems.push(
-        randomItem(pool)
-      );
+      return;
     }
-  }
-  if (isFirstSpin) {
-    setItems(
-      createRouletteItems(
-        pool,
-        result,
-        steps
-      )
-    );
-  } else {
-    const nextItems = [
-      ...items,
-    ];
 
-    while (
-      nextItems.length < resultIndex
-    ) {
-      nextItems.push(
-        randomItem(pool)
+    if (resultLabelTimerRef.current !== null) {
+      clearTimeout(resultLabelTimerRef.current);
+      resultLabelTimerRef.current = null;
+    }
+
+    generationRef.current = generation;
+
+    const steps =
+      ROULETTE_BASE_STEPS + stopOrder * ROULETTE_EXTRA_STEPS;
+
+    const duration =
+      ROULETTE_BASE_DURATION + stopOrder * ROULETTE_STOP_INTERVAL;
+
+    // 5 карточек, которые игрок видит прямо сейчас.
+    const visible = [];
+    for (let i = 0; i < 5; i++) {
+      visible.push(
+        items[position + i] ??
+          makeRouletteEntry(randomItem(pool))
       );
     }
 
     /*
-     * Добавляем результат
-     * непосредственно на целевой индекс.
+     * Перестраиваем ленту с нуля вокруг того, что уже на экране,
+     * и мгновенно (без анимации) возвращаем position в 0.
+     * Картинка на экране при этом не меняется, зато:
+     *   - position никогда не вырастает выше steps (≤ ~415),
+     *   - старые сотни карточек удаляются из DOM.
      */
-    nextItems.push(result);
+    setItems(buildRouletteStrip(pool, result, visible, steps));
+    setTransition("none");
+    setPosition(0);
 
-    /*
-     * Две карточки после результата.
-     */
-    nextItems.push(
-      randomItem(pool)
-    );
-
-    nextItems.push(
-      randomItem(pool)
-    );
-
-    setItems(nextItems);
-  }
-
-  /*
-   * Сначала отключаем анимацию.
-   */
-  setTransition("none");
-
-  /*
-   * Затем запускаем движение.
-   */
-  requestAnimationFrame(() => {
+    // Два кадра, чтобы браузер успел отрисовать «нулевое» состояние.
     requestAnimationFrame(() => {
-      setTransition(
-        `transform ${duration}ms cubic-bezier(
-          0.015,
-          0.72,
-          0.08,
-          1
-        )`
-      );
-
-      /*
-       * Центральная карточка
-       * должна соответствовать resultIndex.
-       */
-      setPosition(
-        resultIndex - 2
-      );
-
-      /*
-       * Запоминаем новое положение.
-       */
-      centerIndexRef.current =
-        resultIndex;
+      requestAnimationFrame(() => {
+        setTransition(
+          `transform ${duration}ms cubic-bezier(0.015, 0.72, 0.08, 1)`
+        );
+        setPosition(steps);
+      });
     });
-  });
-
-}, [
-  generation,
-  items,
-  pool,
-  result,
-  stopOrder,
-]);
+  }, [generation, items, position, pool, result, stopOrder]);
 
   const imageFolder =
     getFolder(type);
@@ -1438,16 +1330,20 @@ const hasSpunRef =
   className="roulette-track"
   onTransitionEnd={handleRouletteTransitionEnd}
   style={{
-            transform:
-              rouletteStep !== null && rouletteStep !== undefined
-                ? `translate3d(0, -${position * rouletteStep}px, 0)`
-                : `translate3d(0, calc(-1 * ${position} * (var(--rb-roulette-card-height) + var(--rb-roulette-gap))), 0)`,
+            /*
+             * Смещение в ПРОЦЕНТАХ высоты самой ленты, а не в пикселях.
+             * Высота трека = items.length × (карточка + gap) ровно
+             * (см. padding-bottom у .roulette-track в style.css),
+             * поэтому position / items.length × 100% даёт точное
+             * положение карточки без каких-либо измерений шага.
+             */
+            transform: `translate3d(0, ${-(position / items.length) * 100}%, 0)`,
             transition,
           }}
         >
 
           {items.map(
-            (item, index) => {
+            ({ id, item }, index) => {
 
               const image = 
                 getItemImage(
@@ -1462,9 +1358,7 @@ const hasSpunRef =
               return (
                 <div
                   className="roulette-card"
-                  key={
-                    `${index}-${itemName(item)}`
-                  }
+                  key={id}
                 >
 
                   <div className="roulette-image">
@@ -2525,9 +2419,6 @@ useEffect(() => {
 const [labelCycle, setLabelCycle] =
   useState(0);
 
-const [rouletteStep, setRouletteStep] =
-  useState(154);
-
 const GAME_STATUS_URL = "http://localhost:3001/api/game/status";
 const GAME_EVENTS_URL = "http://localhost:3001/api/game/events";
 const GAME_LOADOUT_URL = "http://localhost:3001/api/game/expected-loadout";
@@ -2614,87 +2505,6 @@ useEffect(() => {
     window.clearInterval(timer);
   };
 }, []);
-
-useEffect(() => {
-  const updateStep = () => {
-    const track = document.querySelector(".roulette-track");
-
-    if (!track) {
-      return;
-    }
-
-    const cards = track.querySelectorAll(":scope > .roulette-card");
-
-    if (cards.length < 2) {
-      return;
-    }
-
-    /*
-     * Измеряем РЕАЛЬНОЕ расстояние между двумя соседними карточками.
-     *
-     * Важный момент: весь .app масштабируется через CSS transform: scale().
-     * getBoundingClientRect() поэтому возвращает расстояние уже в
-     * физических пикселях экрана, а translate3d() внутри .app принимает
-     * координаты логического canvas. Делим измеренное расстояние на
-     * фактический scale .app и получаем точный шаг в координатах canvas.
-     *
-     * В отличие от offsetTop этот способ не округляет дробные значения
-     * и не зависит от того, какие cqh/cqw/процентные размеры в итоге
-     * рассчитал браузер. Разница rect.top двух соседних карточек также
-     * автоматически включает фактический gap между ними.
-     */
-    const firstRect = cards[0].getBoundingClientRect();
-    const secondRect = cards[1].getBoundingClientRect();
-    const app = track.closest('.app');
-
-    let scale = 1;
-    if (app) {
-      const appRect = app.getBoundingClientRect();
-      const logicalWidth = app.offsetWidth;
-      if (logicalWidth > 0) {
-        scale = appRect.width / logicalWidth;
-      }
-    }
-
-    const renderedStep = secondRect.top - firstRect.top;
-    const measuredStep = renderedStep / scale;
-
-    if (
-      Number.isFinite(measuredStep) &&
-      measuredStep > 0
-    ) {
-      setRouletteStep(measuredStep);
-    }
-  };
-
-  updateStep();
-
-  const track = document.querySelector(".roulette-track");
-  const cards = track
-    ? track.querySelectorAll(":scope > .roulette-card")
-    : [];
-
-  const observer =
-    "ResizeObserver" in window
-      ? new ResizeObserver(updateStep)
-      : null;
-
-  if (track) {
-    observer?.observe(track);
-  }
-
-  if (cards.length >= 2) {
-    observer?.observe(cards[0]);
-    observer?.observe(cards[1]);
-  }
-
-  window.addEventListener("resize", updateStep);
-
-  return () => {
-    observer?.disconnect();
-    window.removeEventListener("resize", updateStep);
-  };
-}, [build]);
 
   /*
    * Здесь формируется именно порядок
@@ -3556,7 +3366,6 @@ await sleep(
 labelCycle={labelCycle}
 stopOrder={row.stopOrder}
       dualPistols={row.dualPistols}
-      rouletteStep={rouletteStep}
       slotMatch={slotMatches[row.id] === true}
     />
   ))}
