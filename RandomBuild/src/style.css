@@ -1822,7 +1822,6 @@ body::before {
 .roulette-card {
   position: relative !important;
   isolation: isolate;
-  box-sizing: border-box !important;
   flex: 0 0 var(--rb-roulette-card-height) !important;
   width: 100% !important;
   height: var(--rb-roulette-card-height) !important;
@@ -1851,7 +1850,6 @@ body::before {
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  box-sizing: border-box !important;
   width: 100% !important;
   height: 100% !important;
   overflow: hidden !important;
@@ -1877,7 +1875,15 @@ body::before {
 }
 
 .roulette-center {
-  display: none !important;
+  display: block !important;
+  position: absolute !important;
+  top: 50% !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: var(--rb-roulette-card-height) !important;
+  transform: translateY(-50%) !important;
+  pointer-events: none !important;
+  z-index: 20 !important;
 }
 
 /* Dynamic item names sit in the result plates drawn at the bottom of each lane. */
@@ -2710,7 +2716,7 @@ body::before {
 /* Lower every slot image by exactly 3 px without moving
    the slot wells, roulette track, or selected-frame artwork. */
 .roulette-image {
-  transform: translateY(3px) !important;
+  transform: none !important;
 }
 
 /* Lower only the dynamic captions inside the bottom name plates
