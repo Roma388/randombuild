@@ -2293,7 +2293,7 @@ useEffect(() => {
   }
 
   const killsGoal = contractLevel * 2;
-  const moneyGoal = contractLevel * 2000;
+  const moneyGoal = contractLevel * 1000;
   const netProfit =
     (Number(contractProgress.money) || 0) -
     (Number(contractProgress.spent) || 0);
@@ -2350,7 +2350,7 @@ function commitContractStat(stat) {
   // прибавляем его к уже накопленному прогрессу, а не заменяем прогресс.
   const goal = stat === "kills"
     ? contractLevel * 2
-    : contractLevel * 2000;
+    : contractLevel * 1000;
 
   const current = normalisePlayerStats(contractProgress);
   const currentValue = Math.max(0, Number(current[stat]) || 0);
@@ -3189,7 +3189,7 @@ await sleep(
           >
             {Math.max(
               0,
-              contractLevel * 2000 - (
+              contractLevel * 1000 - (
                 (Number(contractProgress.money) || 0) -
                 (Number(contractProgress.spent) || 0)
               )
