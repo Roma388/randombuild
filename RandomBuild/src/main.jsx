@@ -2630,24 +2630,34 @@ useEffect(() => {
     }
 
     /*
-     * .app масштабируется внешним CSS transform: scale().
-     * Поэтому измеряем значения computed style: они остаются в исходных
-     * CSS-пикселях и не содержат внешнего масштаба.
+     * Измеряем РЕАЛЬНОЕ расстояние между двумя соседними карточками.
      *
-     * ВАЖНО: offsetTop и offsetHeight возвращают целые CSS-пиксели.
-     * Высота карточки и gap у нас дробные (cqh), поэтому округление
-     * шага даже на доли пикселя накапливается после каждого оборота:
-     * position * roundedStep постепенно уводит результат из рамки.
+     * Важный момент: весь .app масштабируется через CSS transform: scale().
+     * getBoundingClientRect() поэтому возвращает расстояние уже в
+     * физических пикселях экрана, а translate3d() внутри .app принимает
+     * координаты логического canvas. Делим измеренное расстояние на
+     * фактический scale .app и получаем точный шаг в координатах canvas.
      *
-     * computedStyle.height и computedStyle.rowGap сохраняют дробную
-     * точность фактической раскладки. Шаг = высота карточки + gap.
+     * В отличие от offsetTop этот способ не округляет дробные значения
+     * и не зависит от того, какие cqh/cqw/процентные размеры в итоге
+     * рассчитал браузер. Разница rect.top двух соседних карточек также
+     * автоматически включает фактический gap между ними.
      */
-    const cardStyle = window.getComputedStyle(cards[0]);
-    const trackStyle = window.getComputedStyle(track);
-    const cardHeight = Number.parseFloat(cardStyle.height);
-    const rowGap = Number.parseFloat(trackStyle.rowGap);
+    const firstRect = cards[0].getBoundingClientRect();
+    const secondRect = cards[1].getBoundingClientRect();
+    const app = track.closest('.app');
 
-    const measuredStep = cardHeight + rowGap;
+    let scale = 1;
+    if (app) {
+      const appRect = app.getBoundingClientRect();
+      const logicalWidth = app.offsetWidth;
+      if (logicalWidth > 0) {
+        scale = appRect.width / logicalWidth;
+      }
+    }
+
+    const renderedStep = secondRect.top - firstRect.top;
+    const measuredStep = renderedStep / scale;
 
     if (
       Number.isFinite(measuredStep) &&
