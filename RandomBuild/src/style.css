@@ -524,68 +524,7 @@ max-height: 80%;
     sepia(0.05);
 }
 
-/* Центральная ячейка: отдельный прозрачный графический орнамент. */
-.roulette-center {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  width: var(--roulette-card-width);
-  height: var(--roulette-card-height);
-  transform: translateY(-50%);
-  border: 0;
-  background:
-    url("../Images/ui/hunt-selected-frame.png")
-    center / 100% 100% no-repeat;
-  filter:
-  drop-shadow(0 0 1px rgba(255, 225, 160, 0.95))
-  drop-shadow(0 0 3px rgba(255, 205, 110, 0.85))
-  drop-shadow(0 0 6px rgba(225, 170, 65, 0.65))
-  drop-shadow(0 0 10px rgba(190, 135, 45, 0.35))
-  drop-shadow(0 2px 3px rgba(0, 0, 0, 0.9));
-  pointer-events: none;
-  z-index: 5;
-}
-
-.roulette-center::before,
-.roulette-center::after {
-  content: none;
-}
-
-/* Затемнение крайних рядов сохраняет центральную карточку главным акцентом. */
-.roulette-window::before,
-.roulette-window::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: calc(50% - var(--roulette-card-half-height));
-  z-index: 4;
-  pointer-events: none;
-}
-
-.roulette-window::before {
-  top: 0;
-  background:
-    linear-gradient(
-      180deg,
-      rgba(8, 8, 6, 0.92) 0%,
-      rgba(8, 8, 6, 0.70) 34%,
-      rgba(8, 8, 6, 0.28) 74%,
-      transparent 100%
-    );
-}
-
-.roulette-window::after {
-  bottom: 0;
-  background:
-    linear-gradient(
-      0deg,
-      rgba(8, 8, 6, 0.93) 0%,
-      rgba(8, 8, 6, 0.72) 34%,
-      rgba(8, 8, 6, 0.28) 74%,
-      transparent 100%
-    );
-}
+/* Central-slot emphasis is rendered by .roulette-window::before in the final roulette rules. */
 
 @media (max-width: 0px) {
   .header {
@@ -1790,7 +1729,7 @@ body::before {
   box-shadow: none !important;
 }
 
-.roulette-window::before,
+/* ::before is reserved for the central-slot glow. */
 .roulette-window::after {
   display: none !important;
   content: none !important;
@@ -4958,170 +4897,159 @@ body {
 
 
 /* =========================================================
-   MEDIUM-SPEED, SMOOTH GOLDEN FRAME FLICKER — ASYNCHRONOUS PER SLOT
-   Faster than the long 10–21s cycles, slower than the original 2.7s pulse.
-   Only the transparent center-frame PNG is animated; item art is untouched.
+   CENTRAL SLOT GLOW — SOFT LIGHT ONLY, NO FRAME IMAGE
+   The glow is attached to the centre of each roulette window.
+   A radial gradient keeps it diffuse; the animated opacity/filter
+   produces a visible independent pulse in every lane.
 ========================================================= */
 
-@keyframes rb-center-frame-medium-opacity {
-  0%, 100% { opacity: 0.91; }
-  16% { opacity: 0.98; }
-  32% { opacity: 0.94; }
-  49% { opacity: 1; }
-  66% { opacity: 0.89; }
-  83% { opacity: 0.97; }
-}
-
-@keyframes rb-center-frame-medium-glow {
+@keyframes rb-center-slot-flicker {
   0%, 100% {
+    opacity: 0.24;
+    filter:
+      brightness(0.92)
+      drop-shadow(0 0 5px rgba(255, 190, 105, 0.16))
+      drop-shadow(0 0 12px rgba(190, 105, 42, 0.08));
+  }
+
+  18% {
+    opacity: 0.62;
+    filter:
+      brightness(1.08)
+      drop-shadow(0 0 7px rgba(255, 213, 150, 0.24))
+      drop-shadow(0 0 15px rgba(207, 126, 51, 0.13));
+  }
+
+  36% {
+    opacity: 0.30;
     filter:
       brightness(0.96)
-      drop-shadow(0 0 1px rgba(255, 225, 150, 0.72))
-      drop-shadow(0 0 3px rgba(255, 184, 60, 0.38))
-      drop-shadow(0 0 7px rgba(208, 119, 28, 0.14));
+      drop-shadow(0 0 5px rgba(255, 190, 105, 0.15))
+      drop-shadow(0 0 11px rgba(190, 105, 42, 0.07));
   }
-  21% {
+
+  54% {
+    opacity: 0.90;
     filter:
-      brightness(1.06)
-      drop-shadow(0 0 2px rgba(255, 237, 184, 0.94))
-      drop-shadow(0 0 6px rgba(255, 196, 78, 0.68))
-      drop-shadow(0 0 11px rgba(224, 132, 31, 0.25));
+      brightness(1.18)
+      drop-shadow(0 0 10px rgba(255, 226, 174, 0.32))
+      drop-shadow(0 0 20px rgba(221, 139, 60, 0.18));
   }
-  43% {
-    filter:
-      brightness(0.94)
-      drop-shadow(0 0 1px rgba(255, 220, 140, 0.66))
-      drop-shadow(0 0 3px rgba(255, 176, 52, 0.32))
-      drop-shadow(0 0 7px rgba(208, 110, 24, 0.12));
-  }
-  63% {
-    filter:
-      brightness(1.11)
-      drop-shadow(0 0 2px rgba(255, 244, 205, 0.98))
-      drop-shadow(0 0 8px rgba(255, 203, 94, 0.82))
-      drop-shadow(0 0 14px rgba(232, 139, 34, 0.32));
-  }
-  82% {
+
+  72% {
+    opacity: 0.38;
     filter:
       brightness(0.98)
-      drop-shadow(0 0 1px rgba(255, 225, 150, 0.76))
-      drop-shadow(0 0 4px rgba(255, 184, 60, 0.42))
-      drop-shadow(0 0 8px rgba(208, 119, 28, 0.16));
+      drop-shadow(0 0 6px rgba(255, 198, 120, 0.18))
+      drop-shadow(0 0 13px rgba(194, 111, 44, 0.09));
+  }
+
+  88% {
+    opacity: 0.72;
+    filter:
+      brightness(1.12)
+      drop-shadow(0 0 8px rgba(255, 216, 155, 0.27))
+      drop-shadow(0 0 17px rgba(211, 128, 53, 0.15));
   }
 }
 
-/* The selector frame is a sibling of .roulette-window in the JSX,
-   not a child of it. Align its centre with the middle of the 5-card window. */
-.roulette .roulette-row > .roulette-center {
+/*
+ * The window is the fixed five-cell viewport. Its 50% line is the
+ * centre of cell 3, so the effect stays in place while the item track spins.
+ * This avoids relying on the separate .roulette-center JSX overlay.
+ */
+#root .app .roulette .roulette-row .roulette-window::before {
+  content: "" !important;
   display: block !important;
   position: absolute !important;
-  /* label row (18.65%) + first gap (0.96%) + half of reel window (35.13%) */
-  top: 54.74% !important;
   left: 0 !important;
+  right: 0 !important;
+  top: 50% !important;
   width: 100% !important;
   height: var(--rb-roulette-card-height) !important;
   transform: translateY(-50%) !important;
+
   border: 0 !important;
-  background-image: url("../Images/ui/hunt-selected-frame.png") !important;
-  background-position: center !important;
-  background-size: 100% 100% !important;
-  background-repeat: no-repeat !important;
-  background-color: transparent !important;
+  outline: 0 !important;
+  background:
+    radial-gradient(
+      ellipse at 50% 50%,
+      rgba(255, 230, 183, 0.23) 0%,
+      rgba(255, 195, 117, 0.14) 36%,
+      rgba(232, 142, 64, 0.055) 68%,
+      rgba(232, 142, 64, 0) 100%
+    ) !important;
+  box-shadow: none !important;
+  mix-blend-mode: screen !important;
+
   animation:
-    rb-center-frame-medium-opacity var(--rb-frame-opacity-time, 2.75s) ease-in-out infinite,
-    rb-center-frame-medium-glow var(--rb-frame-glow-time, 3.25s) ease-in-out infinite !important;
-  animation-delay:
-    var(--rb-frame-opacity-delay, 0s),
-    var(--rb-frame-glow-delay, 0s) !important;
-  will-change: filter, opacity;
+    rb-center-slot-flicker
+    var(--rb-slot-flicker-time, 3.2s)
+    ease-in-out
+    infinite !important;
+  animation-delay: var(--rb-slot-flicker-delay, 0s) !important;
+
+  will-change: opacity, filter;
   pointer-events: none !important;
-  z-index: 6 !important;
+  z-index: 5 !important;
 }
 
-/* Individual durations and negative phase offsets keep all 14 frames unsynchronised. */
+/* Different phase and cycle lengths keep the 14 lanes asynchronous. */
 .roulette-row:nth-child(14n + 1) {
-  --rb-frame-opacity-time: 2.55s;
-  --rb-frame-opacity-delay: -1.4s;
-  --rb-frame-glow-time: 3.2s;
-  --rb-frame-glow-delay: -3.1s;
+  --rb-slot-flicker-time: 2.55s;
+  --rb-slot-flicker-delay: -1.4s;
 }
 .roulette-row:nth-child(14n + 2) {
-  --rb-frame-opacity-time: 2.9s;
-  --rb-frame-opacity-delay: -4.2s;
-  --rb-frame-glow-time: 2.75s;
-  --rb-frame-glow-delay: -0.8s;
+  --rb-slot-flicker-time: 2.9s;
+  --rb-slot-flicker-delay: -4.2s;
 }
 .roulette-row:nth-child(14n + 3) {
-  --rb-frame-opacity-time: 2.35s;
-  --rb-frame-opacity-delay: -2.2s;
-  --rb-frame-glow-time: 3.55s;
-  --rb-frame-glow-delay: -5.6s;
+  --rb-slot-flicker-time: 2.35s;
+  --rb-slot-flicker-delay: -2.2s;
 }
 .roulette-row:nth-child(14n + 4) {
-  --rb-frame-opacity-time: 3.1s;
-  --rb-frame-opacity-delay: -5.1s;
-  --rb-frame-glow-time: 3s;
-  --rb-frame-glow-delay: -1.7s;
+  --rb-slot-flicker-time: 3.1s;
+  --rb-slot-flicker-delay: -5.1s;
 }
 .roulette-row:nth-child(14n + 5) {
-  --rb-frame-opacity-time: 2.7s;
-  --rb-frame-opacity-delay: -0.6s;
-  --rb-frame-glow-time: 3.8s;
-  --rb-frame-glow-delay: -4.3s;
+  --rb-slot-flicker-time: 2.7s;
+  --rb-slot-flicker-delay: -0.6s;
 }
 .roulette-row:nth-child(14n + 6) {
-  --rb-frame-opacity-time: 3.25s;
-  --rb-frame-opacity-delay: -3.7s;
-  --rb-frame-glow-time: 2.9s;
-  --rb-frame-glow-delay: -2.5s;
+  --rb-slot-flicker-time: 3.25s;
+  --rb-slot-flicker-delay: -3.7s;
 }
 .roulette-row:nth-child(14n + 7) {
-  --rb-frame-opacity-time: 2.45s;
-  --rb-frame-opacity-delay: -1.9s;
-  --rb-frame-glow-time: 3.4s;
-  --rb-frame-glow-delay: -5.0s;
+  --rb-slot-flicker-time: 2.45s;
+  --rb-slot-flicker-delay: -1.9s;
 }
 .roulette-row:nth-child(14n + 8) {
-  --rb-frame-opacity-time: 2.95s;
-  --rb-frame-opacity-delay: -4.8s;
-  --rb-frame-glow-time: 3.65s;
-  --rb-frame-glow-delay: -1.2s;
+  --rb-slot-flicker-time: 2.95s;
+  --rb-slot-flicker-delay: -4.8s;
 }
 .roulette-row:nth-child(14n + 9) {
-  --rb-frame-opacity-time: 2.6s;
-  --rb-frame-opacity-delay: -2.9s;
-  --rb-frame-glow-time: 3.1s;
-  --rb-frame-glow-delay: -4.7s;
+  --rb-slot-flicker-time: 2.6s;
+  --rb-slot-flicker-delay: -2.9s;
 }
 .roulette-row:nth-child(14n + 10) {
-  --rb-frame-opacity-time: 3.2s;
-  --rb-frame-opacity-delay: -5.5s;
-  --rb-frame-glow-time: 2.85s;
-  --rb-frame-glow-delay: -3.3s;
+  --rb-slot-flicker-time: 3.2s;
+  --rb-slot-flicker-delay: -5.5s;
 }
 .roulette-row:nth-child(14n + 11) {
-  --rb-frame-opacity-time: 2.4s;
-  --rb-frame-opacity-delay: -0.9s;
-  --rb-frame-glow-time: 3.9s;
-  --rb-frame-glow-delay: -6.4s;
+  --rb-slot-flicker-time: 2.4s;
+  --rb-slot-flicker-delay: -0.9s;
 }
 .roulette-row:nth-child(14n + 12) {
-  --rb-frame-opacity-time: 2.8s;
-  --rb-frame-opacity-delay: -3.5s;
-  --rb-frame-glow-time: 3.3s;
-  --rb-frame-glow-delay: -0.4s;
+  --rb-slot-flicker-time: 2.8s;
+  --rb-slot-flicker-delay: -3.5s;
 }
 .roulette-row:nth-child(14n + 13) {
-  --rb-frame-opacity-time: 3.05s;
-  --rb-frame-opacity-delay: -2.6s;
-  --rb-frame-glow-time: 2.95s;
-  --rb-frame-glow-delay: -4.9s;
+  --rb-slot-flicker-time: 3.05s;
+  --rb-slot-flicker-delay: -2.6s;
 }
 .roulette-row:nth-child(14n + 14) {
-  --rb-frame-opacity-time: 2.5s;
-  --rb-frame-opacity-delay: -4.1s;
-  --rb-frame-glow-time: 3.5s;
-  --rb-frame-glow-delay: -2.0s;
+  --rb-slot-flicker-time: 2.5s;
+  --rb-slot-flicker-delay: -4.1s;
 }
 
 

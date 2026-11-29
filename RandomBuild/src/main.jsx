@@ -247,6 +247,38 @@ function itemName(item) {
   return item.name || item;
 }
 
+function randomUniqueItems(array, count) {
+  if (count <= 0) {
+    return [];
+  }
+
+  const uniqueItems = new Map();
+
+  for (const item of array) {
+    const name = String(itemName(item))
+      .trim()
+      .toLowerCase()
+      .replace(/ё/g, "е")
+      .replace(/\s+/g, " ");
+
+    if (!uniqueItems.has(name)) {
+      uniqueItems.set(name, item);
+    }
+  }
+
+  const result = [...uniqueItems.values()];
+
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+
+  return result.length >= count
+    ? result.slice(0, count)
+    : null;
+}
+
+
 function weaponName(weapon) {
   return itemName(weapon);
 }
@@ -1105,6 +1137,21 @@ function generateBuild(
       continue;
     }
 
+    const requiredConsumables =
+      rules.consumableSlots.filter(Boolean).length;
+
+    const selectedConsumables =
+      randomUniqueItems(
+        availableConsumables,
+        requiredConsumables
+      );
+
+    if (!selectedConsumables) {
+      continue;
+    }
+
+    let consumableIndex = 0;
+
     return {
       contractLevel,
       rank: maxRank,
@@ -1130,7 +1177,7 @@ function generateBuild(
 
       consumables: rules.consumableSlots.map((isAllowed) =>
         isAllowed
-          ? randomItem(availableConsumables)
+          ? selectedConsumables[consumableIndex++]
           : null
       ),
     };
